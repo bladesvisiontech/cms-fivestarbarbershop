@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { getSession } from '@/lib/auth';
 
 const SECTIONS = [
-  { href: '/menu', label: 'Menu', description: 'Edit daily specials, weekly menu, brunch & desserts', icon: '◈' },
-  { href: '/pricing', label: 'Pricing', description: 'Update packages, prices and FAQ', icon: '◇' },
+  { href: '/services', label: 'Services & Prices', description: 'Edit service names, descriptions and prices', icon: '◉' },
   { href: '/gallery', label: 'Gallery', description: 'Add, remove or reorder gallery photos', icon: '⊡' },
-  { href: '/services', label: 'Services', description: 'Edit service descriptions and details', icon: '◉' },
-  { href: '/site', label: 'Site Info', description: 'Update contact info, hours and social links', icon: '◎' },
+  { href: '/reviews', label: 'Reviews', description: 'Manage customer reviews shown on the site', icon: '★' },
+  { href: '/site', label: 'Location & Contact', description: 'Update address, hours, phone and social links', icon: '◎' },
 ];
 
 export default async function DashboardPage() {
