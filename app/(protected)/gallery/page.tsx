@@ -4,27 +4,29 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import PageHeader from '@/components/PageHeader';
 import SaveButton from '@/components/SaveButton';
 import Toast from '@/components/Toast';
-import type { GalleryItem } from '@/types';
-import { usePreviewSync } from '@/lib/usePreviewSync';
-import ImagePicker from '@/components/ImagePicker';
 
-interface GalleryData {
-  hero: { tag: string; title: string; titleEm: string; subtitle: string; image: string };
-  items: GalleryItem[];
+interface GalleryItem { src: string; alt: string; wide?: boolean }
+interface SiteData { gallery: GalleryItem[]; [key: string]: unknown }
+
+const SITE_URL = process.env.NEXT_PUBLIC_PREVIEW_URL ?? 'https://fivestarbarbershop.com';
+
+function resolveUrl(value: string) {
+  if (!value) return '';
+  if (value.startsWith('http')) return value;
+  return `${SITE_URL}/${value.replace(/^\//, '')}`;
 }
 
 export default function GalleryPage() {
-  const [data, setData] = useState<GalleryData | null>(null);
+  const [data, setData] = useState<SiteData | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-  usePreviewSync('gallery', data);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch('/api/content?file=gallery.json')
+    fetch('/api/content?file=data.json')
       .then((r) => r.json())
-      .then((res: { data: GalleryData }) => setData(res.data));
+      .then((res: { data: SiteData }) => setData(res.data));
   }, []);
 
   const save = useCallback(async () => {
@@ -33,7 +35,7 @@ export default function GalleryPage() {
     const res = await fetch('/api/content', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ file: 'gallery.json', content: data, section: 'Gallery' }),
+      body: JSON.stringify({ file: 'data.json', content: data, section: 'Gallery' }),
     });
     const result = await res.json() as { ok?: boolean; error?: string };
     setSaving(false);
@@ -46,42 +48,33 @@ export default function GalleryPage() {
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !data) return;
-
     setUploading(true);
     const formData = new FormData();
     formData.append('file', file);
-
     const res = await fetch('/api/upload', { method: 'POST', body: formData });
     const result = await res.json() as { ok?: boolean; url?: string; error?: string };
     setUploading(false);
-
     if (result.ok && result.url) {
-      const newItem: GalleryItem = {
-        id: Date.now(),
-        img: result.url,
-        title: file.name.replace(/\.[^.]+$/, ''),
-        type: 'Food',
-      };
-      setData({ ...data, items: [...data.items, newItem] });
+      const newItem: GalleryItem = { src: result.url, alt: file.name.replace(/\.[^.]+$/, '') };
+      setData({ ...data, gallery: [...data.gallery, newItem] });
       setToast({ message: 'Image uploaded. Click Save & Publish to make it live.', type: 'success' });
     } else {
       setToast({ message: result.error ?? 'Upload failed', type: 'error' });
     }
-
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   function updateItem(index: number, field: keyof GalleryItem, value: string) {
     if (!data) return;
-    const updated = [...data.items];
-    updated[index] = { ...updated[index], [field]: value } as GalleryItem;
-    setData({ ...data, items: updated });
+    const updated = [...data.gallery];
+    updated[index] = { ...updated[index], [field]: value };
+    setData({ ...data, gallery: updated });
   }
 
   function removeItem(index: number) {
     if (!data) return;
-    if (!confirm('Remove this image from the gallery?')) return;
-    setData({ ...data, items: data.items.filter((_, i) => i !== index) });
+    if (!confirm('Remove this image?')) return;
+    setData({ ...data, gallery: data.gallery.filter((_, i) => i !== index) });
   }
 
   if (!data) return <div className="text-muted text-sm">Loading...</div>;
@@ -103,66 +96,33 @@ export default function GalleryPage() {
         </div>
       </div>
 
-      {/* Hero */}
-      <div className="bg-card border border-border rounded-lg p-6 mb-6">
-        <h2 className="text-sm font-semibold text-text mb-4">Hero</h2>
-        <div className="space-y-3">
-          <div><label>Tag</label><input value={data.hero.tag} onChange={(e) => setData({ ...data, hero: { ...data.hero, tag: e.target.value } })} /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label>Title</label><input value={data.hero.title} onChange={(e) => setData({ ...data, hero: { ...data.hero, title: e.target.value } })} /></div>
-            <div><label>Title (italic / gold)</label><input value={data.hero.titleEm} onChange={(e) => setData({ ...data, hero: { ...data.hero, titleEm: e.target.value } })} /></div>
-          </div>
-          <div><label>Subtitle</label><textarea rows={2} value={data.hero.subtitle} onChange={(e) => setData({ ...data, hero: { ...data.hero, subtitle: e.target.value } })} /></div>
-          <ImagePicker label="Hero Background Photo" value={data.hero.image ?? ''} onChange={(url) => setData({ ...data, hero: { ...data.hero, image: url } })} />
-        </div>
-      </div>
-
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        {data.items.map((item, i) => (
-          <div key={item.id} className="bg-card border border-border rounded-lg overflow-hidden group">
+        {data.gallery.map((item, i) => (
+          <div key={i} className="bg-card border border-border rounded-lg overflow-hidden group">
             <div className="aspect-[4/5] bg-border relative overflow-hidden">
               <img
-                src={item.img}
-                alt={item.title}
+                src={resolveUrl(item.src)}
+                alt={item.alt}
                 className="w-full h-full object-cover"
                 onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
               />
               <button
                 onClick={() => removeItem(i)}
                 className="absolute top-2 right-2 w-7 h-7 bg-danger text-white rounded-full text-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-              >
-                ✕
-              </button>
+              >✕</button>
             </div>
             <div className="p-3 space-y-2">
               <div>
-                <label>Title</label>
-                <input
-                  value={item.title}
-                  onChange={(e) => updateItem(i, 'title', e.target.value)}
-                  className="text-xs py-1"
-                />
-              </div>
-              <div>
-                <label>Type</label>
-                <select
-                  value={item.type}
-                  onChange={(e) => updateItem(i, 'type', e.target.value)}
-                  className="text-xs py-1"
-                >
-                  <option value="Food">Food</option>
-                  <option value="Venue">Venue</option>
-                </select>
+                <label>Alt text</label>
+                <input value={item.alt} onChange={(e) => updateItem(i, 'alt', e.target.value)} className="text-xs py-1" />
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      {data.items.length === 0 && (
-        <div className="text-center py-16 text-muted">
-          No photos yet. Upload your first image above.
-        </div>
+      {data.gallery.length === 0 && (
+        <div className="text-center py-16 text-muted">No photos yet. Upload your first image above.</div>
       )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

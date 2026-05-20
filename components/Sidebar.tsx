@@ -5,13 +5,10 @@ import { usePathname, useRouter } from 'next/navigation';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: '⊞', previewPath: '/' },
-  { href: '/home', label: 'Home', icon: '⌂', previewPath: '/' },
-  { href: '/about', label: 'About', icon: '◑', previewPath: '/about' },
-  { href: '/services', label: 'Services', icon: '◉', previewPath: '/services' },
-  { href: '/menu', label: 'Menu', icon: '◈', previewPath: '/menu' },
-  { href: '/pricing', label: 'Pricing', icon: '◇', previewPath: '/pricing' },
-  { href: '/gallery', label: 'Gallery', icon: '⊡', previewPath: '/portfolio' },
-  { href: '/site', label: 'Site Info', icon: '◎', previewPath: '/contact' },
+  { href: '/services', label: 'Services & Prices', icon: '◉', previewPath: '/#services' },
+  { href: '/gallery', label: 'Gallery', icon: '⊡', previewPath: '/#gallery' },
+  { href: '/reviews', label: 'Reviews', icon: '★', previewPath: '/#reviews' },
+  { href: '/site', label: 'Location & Contact', icon: '◎', previewPath: '/#location' },
 ];
 
 function navigatePreview(path: string) {

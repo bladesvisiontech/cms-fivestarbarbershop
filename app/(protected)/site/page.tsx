@@ -4,38 +4,29 @@ import { useState, useEffect, useCallback } from 'react';
 import PageHeader from '@/components/PageHeader';
 import SaveButton from '@/components/SaveButton';
 import Toast from '@/components/Toast';
-import { usePreviewSync } from '@/lib/usePreviewSync';
-import ImagePicker from '@/components/ImagePicker';
 
-interface NavItem { label: string; path: string }
-interface SiteData {
-  nav: NavItem[];
-  navCta: { label: string; path: string };
-  hero: { tag: string; title: string; titleEm: string; titleSuffix: string; subtitle: string; image: string };
-  contact: {
-    address: string;
-    city: string;
-    addressUrl: string;
-    phone: string;
-    phoneUrl: string;
-    email: string;
-  };
-  hours: { label: string; value: string; note?: string; highlight: boolean }[];
-  social: {
-    instagram: string;
-    instagramHandle: string;
-    tiktok: string;
-  };
+interface LocationData {
+  address: string;
+  city: string;
+  hoursWeekday: string;
+  hoursWeekend: string;
+  phone: string;
+  phoneUrl: string;
+  instagram: string;
+  instagramHandle: string;
+  tiktok: string;
+  tiktokHandle: string;
 }
+interface NavData { bookingUrl: string }
+interface SiteData { location: LocationData; nav: NavData; [key: string]: unknown }
 
 export default function SitePage() {
   const [data, setData] = useState<SiteData | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-  usePreviewSync('site', data);
 
   useEffect(() => {
-    fetch('/api/content?file=site.json')
+    fetch('/api/content?file=data.json')
       .then((r) => r.json())
       .then((res: { data: SiteData }) => setData(res.data));
   }, []);
@@ -46,142 +37,91 @@ export default function SitePage() {
     const res = await fetch('/api/content', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ file: 'site.json', content: data, section: 'Site Info' }),
+      body: JSON.stringify({ file: 'data.json', content: data, section: 'Location & Contact' }),
     });
     const result = await res.json() as { ok?: boolean; error?: string };
     setSaving(false);
     setToast(result.ok
-      ? { message: 'Site info saved! Publishing now...', type: 'success' }
+      ? { message: 'Saved! Publishing now...', type: 'success' }
       : { message: result.error ?? 'Failed to save', type: 'error' }
     );
   }, [data]);
 
   if (!data) return <div className="text-muted text-sm">Loading...</div>;
 
+  const { location: loc, nav } = data;
+
   return (
     <div>
       <div className="flex items-start justify-between mb-8 pb-6 border-b border-border">
-        <PageHeader title="Site Info" description="Contact details, hours of operation and social links" />
+        <PageHeader title="Location & Contact" description="Address, hours, phone and social links" />
         <SaveButton saving={saving} onClick={save} />
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-6">
 
-        {/* Nav */}
         <section className="bg-card border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold text-text mb-4">Navigation Labels</h2>
-          <div className="space-y-2">
-            {data.nav.map((item, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <span className="text-xs text-muted font-mono w-24 shrink-0">{item.path}</span>
-                <input value={item.label} onChange={(e) => { const nav = [...data.nav]; nav[i] = { ...nav[i], label: e.target.value }; setData({ ...data, nav }); }} />
-              </div>
-            ))}
-            <div className="flex items-center gap-3 pt-2 border-t border-border mt-2">
-              <span className="text-xs text-muted font-mono w-24 shrink-0">CTA Button</span>
-              <input value={data.navCta.label} onChange={(e) => setData({ ...data, navCta: { ...data.navCta, label: e.target.value } })} />
-            </div>
+          <h2 className="text-sm font-semibold text-text mb-4">Booking</h2>
+          <div>
+            <label>Booking URL</label>
+            <input value={nav.bookingUrl} onChange={(e) => setData({ ...data, nav: { ...nav, bookingUrl: e.target.value } })} />
           </div>
         </section>
 
-        {/* Contact Hero */}
         <section className="bg-card border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold text-text mb-4">Contact Page Hero</h2>
-          <div className="space-y-3">
-            <div><label>Tag</label><input value={data.hero.tag} onChange={(e) => setData({ ...data, hero: { ...data.hero, tag: e.target.value } })} /></div>
-            <div className="grid grid-cols-3 gap-3">
-              <div><label>Title</label><input value={data.hero.title} onChange={(e) => setData({ ...data, hero: { ...data.hero, title: e.target.value } })} /></div>
-              <div><label>Title (italic / gold)</label><input value={data.hero.titleEm} onChange={(e) => setData({ ...data, hero: { ...data.hero, titleEm: e.target.value } })} /></div>
-              <div><label>Title Suffix</label><input value={data.hero.titleSuffix} onChange={(e) => setData({ ...data, hero: { ...data.hero, titleSuffix: e.target.value } })} /></div>
-            </div>
-            <div><label>Subtitle</label><textarea rows={2} value={data.hero.subtitle} onChange={(e) => setData({ ...data, hero: { ...data.hero, subtitle: e.target.value } })} /></div>
-            <ImagePicker label="Contact Page Hero Photo" value={data.hero.image ?? ''} onChange={(url) => setData({ ...data, hero: { ...data.hero, image: url } })} />
-          </div>
-        </section>
-
-        {/* Contact */}
-        <section className="bg-card border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold text-text mb-5">Contact</h2>
+          <h2 className="text-sm font-semibold text-text mb-4">Address & Hours</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label>Street Address</label>
-              <input value={data.contact.address} onChange={(e) => setData({ ...data, contact: { ...data.contact, address: e.target.value } })} />
+              <input value={loc.address} onChange={(e) => setData({ ...data, location: { ...loc, address: e.target.value } })} />
             </div>
             <div>
               <label>City & ZIP</label>
-              <input value={data.contact.city} onChange={(e) => setData({ ...data, contact: { ...data.contact, city: e.target.value } })} />
+              <input value={loc.city} onChange={(e) => setData({ ...data, location: { ...loc, city: e.target.value } })} />
             </div>
+            <div>
+              <label>Hours (Mon–Sat)</label>
+              <input value={loc.hoursWeekday} onChange={(e) => setData({ ...data, location: { ...loc, hoursWeekday: e.target.value } })} />
+            </div>
+            <div>
+              <label>Hours (Sunday)</label>
+              <input value={loc.hoursWeekend} onChange={(e) => setData({ ...data, location: { ...loc, hoursWeekend: e.target.value } })} />
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-card border border-border rounded-lg p-6">
+          <h2 className="text-sm font-semibold text-text mb-4">Phone</h2>
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label>Phone (display)</label>
-              <input value={data.contact.phone} onChange={(e) => setData({ ...data, contact: { ...data.contact, phone: e.target.value } })} />
+              <input value={loc.phone} onChange={(e) => setData({ ...data, location: { ...loc, phone: e.target.value } })} />
             </div>
             <div>
-              <label>Phone (URL e.g. tel:+1...)</label>
-              <input value={data.contact.phoneUrl} onChange={(e) => setData({ ...data, contact: { ...data.contact, phoneUrl: e.target.value } })} />
-            </div>
-            <div className="sm:col-span-2">
-              <label>Email</label>
-              <input type="email" value={data.contact.email} onChange={(e) => setData({ ...data, contact: { ...data.contact, email: e.target.value } })} />
-            </div>
-            <div className="sm:col-span-2">
-              <label>Google Maps URL</label>
-              <input value={data.contact.addressUrl} onChange={(e) => setData({ ...data, contact: { ...data.contact, addressUrl: e.target.value } })} />
+              <label>Phone URL (e.g. tel:+1...)</label>
+              <input value={loc.phoneUrl} onChange={(e) => setData({ ...data, location: { ...loc, phoneUrl: e.target.value } })} />
             </div>
           </div>
         </section>
 
-        {/* Hours */}
         <section className="bg-card border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold text-text mb-5">Hours of Operation</h2>
-          <div className="space-y-3">
-            {data.hours.map((hour, i) => (
-              <div key={i} className="grid grid-cols-3 gap-3 items-end">
-                <div>
-                  <label>Day(s)</label>
-                  <input value={hour.label} onChange={(e) => {
-                    const updated = [...data.hours];
-                    updated[i] = { ...updated[i], label: e.target.value };
-                    setData({ ...data, hours: updated });
-                  }} />
-                </div>
-                <div>
-                  <label>Hours</label>
-                  <input value={hour.value} onChange={(e) => {
-                    const updated = [...data.hours];
-                    updated[i] = { ...updated[i], value: e.target.value };
-                    setData({ ...data, hours: updated });
-                  }} />
-                </div>
-                <div>
-                  <label>Note (optional)</label>
-                  <input value={hour.note ?? ''} onChange={(e) => {
-                    const updated = [...data.hours];
-                    updated[i] = { ...updated[i], note: e.target.value };
-                    setData({ ...data, hours: updated });
-                  }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Social */}
-        <section className="bg-card border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold text-text mb-5">Social Media</h2>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label>Instagram URL</label>
-                <input value={data.social.instagram} onChange={(e) => setData({ ...data, social: { ...data.social, instagram: e.target.value } })} />
-              </div>
-              <div>
-                <label>Instagram Handle (@...)</label>
-                <input value={data.social.instagramHandle} onChange={(e) => setData({ ...data, social: { ...data.social, instagramHandle: e.target.value } })} />
-              </div>
+          <h2 className="text-sm font-semibold text-text mb-4">Social Media</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label>Instagram URL</label>
+              <input value={loc.instagram} onChange={(e) => setData({ ...data, location: { ...loc, instagram: e.target.value } })} />
+            </div>
+            <div>
+              <label>Instagram Handle (@...)</label>
+              <input value={loc.instagramHandle} onChange={(e) => setData({ ...data, location: { ...loc, instagramHandle: e.target.value } })} />
             </div>
             <div>
               <label>TikTok URL</label>
-              <input value={data.social.tiktok} onChange={(e) => setData({ ...data, social: { ...data.social, tiktok: e.target.value } })} />
+              <input value={loc.tiktok} onChange={(e) => setData({ ...data, location: { ...loc, tiktok: e.target.value } })} />
+            </div>
+            <div>
+              <label>TikTok Handle (@...)</label>
+              <input value={loc.tiktokHandle} onChange={(e) => setData({ ...data, location: { ...loc, tiktokHandle: e.target.value } })} />
             </div>
           </div>
         </section>

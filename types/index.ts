@@ -1,9 +1,4 @@
-export type ContentFile =
-  | 'menu.json'
-  | 'pricing.json'
-  | 'gallery.json'
-  | 'services.json'
-  | 'site.json';
+export type ContentFile = 'data.json';
 
 export interface ApiResponse<T = unknown> {
   ok: boolean;
